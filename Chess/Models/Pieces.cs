@@ -11,14 +11,17 @@ namespace Chess.Pieces
     public abstract class Piece
     {
         public PieceColor Color;
-        public Position Position;
+
+        public Position Position { get; internal set; }
 
         protected Piece(PieceColor color)
         {
             Color = color;
         }
 
-        public abstract List<Position> GetPseudoLegalMoves();
+        public abstract List<Position> GetMoveTargets();
+
+        public virtual List<Position> GetAttackTargets() => GetMoveTargets();
     }
 
     public class Pawn : Piece
@@ -27,16 +30,43 @@ namespace Chess.Pieces
         {
         }
 
-        public override List<Position> GetPseudoLegalMoves()
+        public override List<Position> GetMoveTargets()
+        {
+            int direction;
+            int startRow;
+            if (Color == PieceColor.White)
+            {
+                direction = -1;
+                startRow = 6;
+            }
+            else
+            {
+                direction = 1;
+                startRow = 1;
+            }
+
+            List<Position> moves = new List<Position>();
+            moves.Add((new Position(Position.X, Position.Y + direction)));
+
+            if (Position.Y == startRow)
+            {
+                moves.Add(new Position(Position.X, Position.Y + 2 * direction));
+            }
+
+            return moves;
+        }
+
+        public override List<Position> GetAttackTargets()
         {
             int direction;
             if (Color == PieceColor.White) direction = -1;
             else direction = 1;
 
-            List<Position> moves = new List<Position>();
-            moves.Add((new Position(Position.X, Position.Y + direction)));
+            List<Position> attacks = new List<Position>();
+            attacks.Add(new Position(Position.X - 1, Position.Y + direction));
+            attacks.Add(new Position(Position.X + 1, Position.Y + direction));
 
-            return moves;
+            return attacks;
         }
     }
 
@@ -45,7 +75,8 @@ namespace Chess.Pieces
         public Rook(PieceColor color) : base(color)
         {
         }
-        public override List<Position> GetPseudoLegalMoves()
+
+        public override List<Position> GetMoveTargets()
         {
             List<Position> moves = new List<Position>();
 
@@ -66,7 +97,8 @@ namespace Chess.Pieces
         public Knight(PieceColor color) : base(color)
         {
         }
-        public override List<Position> GetPseudoLegalMoves()
+
+        public override List<Position> GetMoveTargets()
         {
             List<Position> moves = new List<Position>();
 
@@ -89,7 +121,8 @@ namespace Chess.Pieces
         public Bishop(PieceColor color) : base(color)
         {
         }
-        public override List<Position> GetPseudoLegalMoves()
+
+        public override List<Position> GetMoveTargets()
         {
             List<Position> moves = new List<Position>();
 
@@ -111,7 +144,8 @@ namespace Chess.Pieces
         public King(PieceColor color) : base(color)
         {
         }
-        public override List<Position> GetPseudoLegalMoves()
+
+        public override List<Position> GetMoveTargets()
         {
             List<Position> moves = new List<Position>();
 
@@ -133,7 +167,8 @@ namespace Chess.Pieces
         public Queen(PieceColor color) : base(color)
         {
         }
-        public override List<Position> GetPseudoLegalMoves()
+
+        public override List<Position> GetMoveTargets()
         {
             List<Position> moves = new List<Position>();
 
