@@ -32,6 +32,38 @@ namespace Chess.Chessboard
             }
         }
 
+        public void SetupInitialState()
+        {
+            // Чёрные фигуры
+            PlacePiece(new Rook(PieceColor.Black), new Position(0, 0));
+            PlacePiece(new Knight(PieceColor.Black), new Position(1, 0));
+            PlacePiece(new Bishop(PieceColor.Black), new Position(2, 0));
+            PlacePiece(new Queen(PieceColor.Black), new Position(3, 0));
+            PlacePiece(new King(PieceColor.Black), new Position(4, 0));
+            PlacePiece(new Bishop(PieceColor.Black), new Position(5, 0));
+            PlacePiece(new Knight(PieceColor.Black), new Position(6, 0));
+            PlacePiece(new Rook(PieceColor.Black), new Position(7, 0));
+
+            for (int x = 0; x < 8; x++)
+            {
+                // Чёрные пешки
+                PlacePiece(new Pawn(PieceColor.Black), new Position(x, 1));
+
+                // Белые пешки
+                PlacePiece(new Pawn(PieceColor.White), new Position(x, 6));
+            }
+
+            // Белые фигуры
+            PlacePiece(new Rook(PieceColor.White), new Position(0, 7));
+            PlacePiece(new Knight(PieceColor.White), new Position(1, 7));
+            PlacePiece(new Bishop(PieceColor.White), new Position(2, 7));
+            PlacePiece(new Queen(PieceColor.White), new Position(3, 7));
+            PlacePiece(new King(PieceColor.White), new Position(4, 7));
+            PlacePiece(new Bishop(PieceColor.White), new Position(5, 7));
+            PlacePiece(new Knight(PieceColor.White), new Position(6, 7));
+            PlacePiece(new Rook(PieceColor.White), new Position(7, 7));
+        }
+
         public Square this[Position position] => squares[position.X, position.Y];
 
         public bool IsPathClear(Position from, Position to)
@@ -176,28 +208,44 @@ namespace Chess.Chessboard
             return IsSquareAttacked(kingPosition, opponentColor);
         }
 
-        public bool IsInStalemate(PieceColor color)
+        public IEnumerable<(Position position, Piece piece)> GetPieces(PieceColor color)
         {
-            if (IsInCheck(color)) return false;
-            var kingPosition = FindKing(color);
-
-            PieceColor opponentColor;
-            if (color == PieceColor.White) opponentColor = PieceColor.Black;
-            else opponentColor = PieceColor.White;
-
-            var kingMoves = GetPseudoLegalMoves(kingPosition);
-            foreach (var move in kingMoves)
+            foreach (var square in squares)
             {
-                if (!IsSquareAttacked(move, opponentColor)) return false;
+                if (!square.IsOccupied) continue;
+                var piece = square.Piece!;
+                if (piece.Color == color)
+                    yield return (piece.Position, piece);
             }
-
-            return true;
         }
 
-        public bool IsInCheckmate(PieceColor color)
+        public void PlacePiece(Piece piece, Position position)
         {
-            if (IsInCheck(color) && IsInStalemate(color)) return true;
-            else return false;
+            if (!position.IsValid)
+                throw new ArgumentException("Invalid position.");
+
+            if (this[position].IsOccupied)
+                throw new InvalidOperationException(
+                    "Square is already occupied.");
+
+            piece.Position = position;
+            this[position].SetPiece(piece);
+        }
+
+        public void MovePiece(Position from, Position to)
+        {
+            if (!from.IsValid || !to.IsValid)
+                throw new ArgumentException("Invalid position.");
+
+            var fromSquare = this[from];
+            var toSquare = this[to];
+            if (!fromSquare.IsOccupied)
+                throw new InvalidOperationException("No piece at the source position.");
+
+            var piece = fromSquare.Piece!;
+            fromSquare.SetPiece(null);
+            toSquare.SetPiece(piece);
+            piece.Position = to;
         }
     }
 }

@@ -9,12 +9,19 @@ namespace Chess.Core
     public record struct Position
     {
         public int X;
-        public int Y;
+        public int Y; // y = 0 - восьмая горизонталь, y = 7 - первая горизонталь
 
         public Position(int x, int y)
         {
             X = x;
             Y = y;  
+        }
+
+        public Position(string square)
+        {
+            var pos = Parse(square);
+            X = pos.X;
+            Y = pos.Y;
         }
 
         public override string ToString()
