@@ -4,7 +4,7 @@ using Chess.Pieces;
 
 namespace Chess.Tests
 {
-    public static class ChessTests // завайбкодил уж извините мне лень писать тесты
+    public static class ChessTests
     {
         public static string RunAll()
         {

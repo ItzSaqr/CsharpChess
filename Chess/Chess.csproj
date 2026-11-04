@@ -9,12 +9,37 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Folder Include="ViewModels\" />
-    <Folder Include="View\" />
+    <None Remove="Assets\images\black_bishop.png" />
+    <None Remove="Assets\images\black_king.png" />
+    <None Remove="Assets\images\black_knight.png" />
+    <None Remove="Assets\images\black_pawn.png" />
+    <None Remove="Assets\images\black_queen.png" />
+    <None Remove="Assets\images\black_rook.png" />
+    <None Remove="Assets\images\white_bishop.png" />
+    <None Remove="Assets\images\white_king.png" />
+    <None Remove="Assets\images\white_knight.png" />
+    <None Remove="Assets\images\white_pawn.png" />
+    <None Remove="Assets\images\white_queen.png" />
+    <None Remove="Assets\images\white_rook.png" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="ReactiveUI.WPF" Version="26.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\images\black_bishop.png" />
+    <Resource Include="Assets\images\black_king.png" />
+    <Resource Include="Assets\images\black_knight.png" />
+    <Resource Include="Assets\images\black_pawn.png" />
+    <Resource Include="Assets\images\black_queen.png" />
+    <Resource Include="Assets\images\black_rook.png" />
+    <Resource Include="Assets\images\white_bishop.png" />
+    <Resource Include="Assets\images\white_king.png" />
+    <Resource Include="Assets\images\white_knight.png" />
+    <Resource Include="Assets\images\white_pawn.png" />
+    <Resource Include="Assets\images\white_queen.png" />
+    <Resource Include="Assets\images\white_rook.png" />
   </ItemGroup>
 
 </Project>
