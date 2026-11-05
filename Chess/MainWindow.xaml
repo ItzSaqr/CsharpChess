@@ -6,7 +6,7 @@
         xmlns:views="clr-namespace:Chess.View"
         xmlns:local="clr-namespace:Chess"
         mc:Ignorable="d"
-        Title="MainWindow" Height="1920" Width="1080">
+        Title="MainWindow" Height="1080" Width="1920">
     <Grid>
         <views:BoardView/>
     </Grid>

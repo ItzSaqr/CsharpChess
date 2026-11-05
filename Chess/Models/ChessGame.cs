@@ -1,4 +1,4 @@
-﻿using Chess.Pieces;
+using Chess.Pieces;
 using Chess.Chessboard;
 using Chess.Core;
 
@@ -49,12 +49,15 @@ namespace Chess.Game
 
                 Board.MovePiece(from, to);
 
-                bool leavesKingInCheck = Board.IsInCheck(CurrentTurn);
+                bool leavesKingInCheck = Board.IsInCheck(piece.Color);
 
                 Board.MovePiece(to, from);
 
                 if (capturedPiece is not null)
+                {
+                    capturedPiece.Position = to;
                     Board[to].SetPiece(capturedPiece);
+                }
 
                 if (!leavesKingInCheck)
                     legalMoves.Add(to);
@@ -85,16 +88,14 @@ namespace Chess.Game
         private bool HasLegalMoves(PieceColor color)
         {
             var pieces = Board.GetPieces(color);
-            bool legalMovesExist = false;
 
-            foreach (var piece in pieces) 
+            foreach (var piece in pieces)
             {
-                var moves = GetLegalMoves(piece.position);
-                if (!moves.Any()) continue;
-                else legalMovesExist = true;
+                if (GetLegalMoves(piece.position).Any())
+                    return true;
             }
 
-            return legalMovesExist;
+            return false;
         }
     }
 }

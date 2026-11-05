@@ -21,6 +21,9 @@ namespace Chess.Tests
             RunTest("Взятие: пешка e2 снимает чёрную пешку на d3", PawnCapturesEnemyPawn, results);
             RunTest("Взятие: exd5 после ходов e2-e4 и d7-d5", PawnCapturesAfterOpening, results);
             RunTest("Нельзя взять фигуру своего цвета", CannotCaptureOwnPiece, results);
+            RunTest("Шах: ход, не снимающий шах, отклоняется", CheckMustBeResolved, results);
+            RunTest("Ходы белых не зависят от шаха чёрного короля", OpponentCheckDoesNotBlockCurrentMoves, results);
+            RunTest("Учёный мат: IsCheckmate определяет мат", ScholarsMateIsCheckmate, results);
 
             int passed = 0;
             foreach (string result in results)
@@ -218,6 +221,90 @@ namespace Chess.Tests
 
             Assert(threw,
                 "MovePiece должен бросить ArgumentException при попытке взять свою фигуру.");
+        }
+
+        private static void CheckMustBeResolved()
+        {
+            var game = new ChessGame();
+
+            // 1. e4 f5 2. Qh5+ — чёрный король под шахом по диагонали h5-e8
+            Assert(game.TryMakeMove(Position.Parse("e2"), Position.Parse("e4")),
+                "Подготовительный ход e2-e4 не выполнился.");
+            Assert(game.TryMakeMove(Position.Parse("f7"), Position.Parse("f5")),
+                "Подготовительный ход f7-f5 не выполнился.");
+            Assert(game.TryMakeMove(Position.Parse("d1"), Position.Parse("h5")),
+                "Ход Qh5+ не выполнился.");
+
+            Assert(game.Board.IsInCheck(PieceColor.Black),
+                "Чёрный король должен быть под шахом после Qh5+.");
+
+            bool ignoredCheck = game.TryMakeMove(
+                Position.Parse("b8"), Position.Parse("c6"));
+
+            Assert(!ignoredCheck,
+                "Ход конём, не снимающий шах, должен быть отклонён.");
+            Assert(game.Board[Position.Parse("b8")].Piece is Knight,
+                "Конь должен остаться на b8.");
+            Assert(game.CurrentTurn == PieceColor.Black,
+                "Очередь должна остаться у чёрных.");
+
+            var kingMoves = game.GetLegalMoves(Position.Parse("e8"));
+
+            Assert(kingMoves.Count == 0,
+                "У короля нет клеток для отхода: все заняты своими фигурами или под боем.");
+
+            Assert(game.TryMakeMove(Position.Parse("g7"), Position.Parse("g6")),
+                "Блокирование шаха ходом g7-g6 должно быть разрешено.");
+            Assert(!game.Board.IsInCheck(PieceColor.Black),
+                "После блока диагонали шах должен быть снят.");
+            Assert(game.CurrentTurn == PieceColor.White,
+                "После ответа чёрных очередь должна перейти к белым.");
+        }
+
+        private static void OpponentCheckDoesNotBlockCurrentMoves()
+        {
+            var game = new ChessGame();
+
+            Assert(game.TryMakeMove(Position.Parse("e2"), Position.Parse("e4")),
+                "Подготовительный ход e2-e4 не выполнился.");
+            Assert(game.TryMakeMove(Position.Parse("f7"), Position.Parse("f5")),
+                "Подготовительный ход f7-f5 не выполнился.");
+            Assert(game.TryMakeMove(Position.Parse("d1"), Position.Parse("h5")),
+                "Ход Qh5+ не выполнился.");
+
+            var pawnMoves = game.GetLegalMoves(Position.Parse("e4"));
+
+            Assert(pawnMoves.Contains(Position.Parse("e5")),
+                "Пешка e4 должна ходить на e5, даже когда под шахом соперник.");
+        }
+
+        private static void ScholarsMateIsCheckmate()
+        {
+            var game = new ChessGame();
+
+            Assert(game.TryMakeMove(Position.Parse("e2"), Position.Parse("e4")),
+                "1. e4 не выполнился.");
+            Assert(game.TryMakeMove(Position.Parse("e7"), Position.Parse("e5")),
+                "1... e5 не выполнился.");
+            Assert(game.TryMakeMove(Position.Parse("d1"), Position.Parse("h5")),
+                "2. Qh5 не выполнился.");
+            Assert(game.TryMakeMove(Position.Parse("b8"), Position.Parse("c6")),
+                "2... Nc6 не выполнился.");
+            Assert(game.TryMakeMove(Position.Parse("f1"), Position.Parse("c4")),
+                "3. Bc4 не выполнился.");
+            Assert(game.TryMakeMove(Position.Parse("g8"), Position.Parse("f6")),
+                "3... Nf6 не выполнился.");
+            Assert(game.TryMakeMove(Position.Parse("h5"), Position.Parse("f7")),
+                "4. Qxf7 не выполнился.");
+
+            Assert(game.Board.IsInCheck(PieceColor.Black),
+                "Чёрный король должен быть под шахом после Qxf7.");
+            Assert(game.IsCheckmate(PieceColor.Black),
+                "После Qxf7# чёрным должен быть объявлен мат.");
+            Assert(!game.IsCheckmate(PieceColor.White),
+                "Белые не могут быть объявлены матом в этой позиции.");
+            Assert(!game.IsStalemate(PieceColor.Black),
+                "Позиция мата не должна определяться как пат.");
         }
 
         private static int CountPieces(ChessGame game, PieceColor? color = null)
