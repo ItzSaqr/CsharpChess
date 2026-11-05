@@ -18,7 +18,7 @@
 
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Background="{Binding Background}" BorderBrush="Black" BorderThickness="0.5">
+                            <Border Background="{Binding Background}" BorderBrush="Black" BorderThickness="0.5" MouseEnter="Square_MouseEnter" MouseLeave="Square_MouseLeave">
                                 <Image Source="{Binding PieceImage}"/>
                             </Border>
                         </DataTemplate>

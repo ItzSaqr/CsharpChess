@@ -1,4 +1,4 @@
-﻿using Chess.Core;
+using Chess.Core;
 using Chess.Game;
 using Chess.Pieces;
 
@@ -18,6 +18,9 @@ namespace Chess.Tests
             RunTest("Ход e2-e4 выполняется и передаёт ход чёрным", WhitePawnMoveWorks, results);
             RunTest("Нельзя сделать два белых хода подряд", CannotMoveOutOfTurn, results);
             RunTest("Нельзя переместить пешку e2 сразу на e5", PawnCannotJumpThreeSquares, results);
+            RunTest("Взятие: пешка e2 снимает чёрную пешку на d3", PawnCapturesEnemyPawn, results);
+            RunTest("Взятие: exd5 после ходов e2-e4 и d7-d5", PawnCapturesAfterOpening, results);
+            RunTest("Нельзя взять фигуру своего цвета", CannotCaptureOwnPiece, results);
 
             int passed = 0;
             foreach (string result in results)
@@ -149,6 +152,72 @@ namespace Chess.Tests
                 "После запрещённого хода пешка должна остаться на e2.");
             Assert(game.CurrentTurn == PieceColor.White,
                 "После запрещённого хода очередь должна остаться у белых.");
+        }
+
+        private static void PawnCapturesEnemyPawn()
+        {
+            var game = new ChessGame();
+            game.Board.PlacePiece(new Pawn(PieceColor.Black), Position.Parse("d3"));
+
+            bool moved = game.TryMakeMove(
+                Position.Parse("e2"),
+                Position.Parse("d3"));
+
+            Assert(moved, "TryMakeMove отклонил легальное взятие e2xd3.");
+            Assert(game.Board[Position.Parse("e2")].Piece is null,
+                "Клетка e2 должна стать пустой после взятия.");
+            Assert(game.Board[Position.Parse("d3")].Piece is Pawn { Color: PieceColor.White },
+                "На d3 должна находиться белая пешка.");
+            Assert(CountPieces(game, PieceColor.Black) == 16,
+                "После взятия дополнительной пешки у чёрных должно остаться 16 фигур.");
+        }
+
+        private static void PawnCapturesAfterOpening()
+        {
+            var game = new ChessGame();
+
+            Assert(game.TryMakeMove(Position.Parse("e2"), Position.Parse("e4")),
+                "Подготовительный ход e2-e4 не выполнился.");
+            Assert(game.TryMakeMove(Position.Parse("d7"), Position.Parse("d5")),
+                "Подготовительный ход d7-d5 не выполнился.");
+
+            bool moved = game.TryMakeMove(
+                Position.Parse("e4"),
+                Position.Parse("d5"));
+
+            Assert(moved, "TryMakeMove отклонил легальное взятие exd5.");
+            Assert(game.Board[Position.Parse("d5")].Piece is Pawn { Color: PieceColor.White },
+                "На d5 должна находиться белая пешка.");
+            Assert(CountPieces(game, PieceColor.Black) == 15,
+                "После взятия у чёрных должно остаться 15 фигур.");
+        }
+
+        private static void CannotCaptureOwnPiece()
+        {
+            var game = new ChessGame();
+
+            bool moved = game.TryMakeMove(
+                Position.Parse("e2"),
+                Position.Parse("d2"));
+
+            Assert(!moved, "Игра разрешила взять фигуру своего цвета.");
+            Assert(game.Board[Position.Parse("e2")].Piece is Pawn,
+                "Пешка должна остаться на e2.");
+            Assert(game.Board[Position.Parse("d2")].Piece is Pawn { Color: PieceColor.White },
+                "Пешка на d2 не должна быть снята.");
+
+            bool threw = false;
+            try
+            {
+                game.Board.MovePiece(Position.Parse("e2"), Position.Parse("d2"));
+            }
+            catch (ArgumentException)
+            {
+                threw = true;
+            }
+
+            Assert(threw,
+                "MovePiece должен бросить ArgumentException при попытке взять свою фигуру.");
         }
 
         private static int CountPieces(ChessGame game, PieceColor? color = null)

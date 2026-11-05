@@ -1,4 +1,4 @@
-﻿using Chess.Core;
+using Chess.Core;
 using Chess.Pieces;
 
 namespace Chess.Chessboard
@@ -243,7 +243,12 @@ namespace Chess.Chessboard
                 throw new InvalidOperationException("No piece at the source position.");
 
             var piece = fromSquare.Piece!;
+
+            if (toSquare.IsOccupied && toSquare.Piece!.Color == piece.Color)
+                throw new ArgumentException("Cannot capture own piece.");
+
             fromSquare.SetPiece(null);
+            toSquare.SetPiece(null);
             toSquare.SetPiece(piece);
             piece.Position = to;
         }
