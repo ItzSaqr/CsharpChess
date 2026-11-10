@@ -1,6 +1,10 @@
-﻿<UserControl x:Class="Chess.View.BoardView"
+<UserControl x:Class="Chess.View.BoardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
 
     <Grid>
         <Viewbox Stretch="Uniform"
@@ -18,9 +22,18 @@
 
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Background="{Binding Background}" BorderBrush="Black" BorderThickness="0.5" MouseEnter="Square_MouseEnter" MouseLeave="Square_MouseLeave">
-                                <Image Source="{Binding PieceImage}"/>
+                            <Border x:Name="Cell" Background="{Binding Background}" BorderBrush="Black" BorderThickness="0.5" MouseLeftButtonUp="Square_Click">
+                                <Grid>
+                                    <Image Source="{Binding PieceImage}"/>
+                                    <Ellipse Width="24" Height="24" Fill="#404040" IsHitTestVisible="False"
+                                             Visibility="{Binding IsHighlighted, Converter={StaticResource BoolToVis}}"/>
+                                </Grid>
                             </Border>
+                            <DataTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Cell" Property="Background" Value="LightBlue"/>
+                                </Trigger>
+                            </DataTemplate.Triggers>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

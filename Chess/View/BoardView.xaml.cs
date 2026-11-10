@@ -17,19 +17,11 @@ namespace Chess.View
             DataContext = new BoardViewModel(game);
         }
 
-        private void Square_MouseEnter(object sender, MouseEventArgs e)
+        private void Square_Click(object sender, MouseButtonEventArgs e)
         {
             if (sender is Border border && border.DataContext is SquareViewModel square)
             {
-                border.Background = Brushes.LightBlue;
-            }
-        }
-
-        private void Square_MouseLeave(object sender, MouseEventArgs e)
-        {
-            if (sender is Border border && border.DataContext is SquareViewModel square)
-            {
-                border.Background = square.Background;
+                ((BoardViewModel)DataContext).OnSquareClick(square.Position);
             }
         }
     }

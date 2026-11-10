@@ -18,6 +18,14 @@ namespace Chess.ViewModels
                 ref _pieceImage, value);
         }
 
+        private bool _isHighlighted;
+        public bool IsHighlighted
+        {
+            get => _isHighlighted;
+            set => this.RaiseAndSetIfChanged(
+                ref _isHighlighted, value);
+        }
+
         public SquareViewModel(Position position)
         {
             Position = position;
