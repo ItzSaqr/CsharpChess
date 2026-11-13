@@ -2,6 +2,7 @@ using Chess.Core;
 using Chess.Game;
 using Chess.Pieces;
 using ReactiveUI;
+using System.Reactive;
 using System.Collections.ObjectModel;
 
 namespace Chess.ViewModels
@@ -12,6 +13,17 @@ namespace Chess.ViewModels
         public ObservableCollection<SquareViewModel> Squares { get; }
 
         private SquareViewModel? Selected;
+
+        public PieceColor CurrentTurn => Game.CurrentTurn;
+        public Interaction<string, Unit> NotifyGameEnd { get; } = new();
+
+        private string? _statusMessage;
+
+        public string? StatusMessage
+        {
+            get => _statusMessage;
+            set => this.RaiseAndSetIfChanged(ref _statusMessage, value);
+        }
 
         public BoardViewModel(ChessGame game)
         {
@@ -60,6 +72,8 @@ namespace Chess.ViewModels
                     _ => null
                 };
             }
+
+            this.RaisePropertyChanged(nameof(CurrentTurn));
         }
 
         public void OnSquareClick(Position pos)
@@ -67,10 +81,13 @@ namespace Chess.ViewModels
             // если кликнули на подсвеченный - сделать ход
             if (Selected is not null && SquareAt(pos).IsHighlighted)
             {
-                Game.TryMakeMove(Selected.Position, pos);
-                Selected = null;
-                ClearHighlights();
-                RefreshBoard();
+                if (Game.TryMakeMove(Selected.Position, pos))
+                {
+                    Selected = null;
+                    ClearHighlights();
+                    RefreshBoard();
+                    UpdateGameStatus();
+                }
                 return;
             }
             ClearHighlights();
@@ -105,6 +122,15 @@ namespace Chess.ViewModels
                 vm.IsHighlighted = true;
                 vm.IsCaptureTarget = Game.Board[square].Piece is not null;
             }
+        }
+
+        private void UpdateGameStatus()
+        {
+            var sideToMove = Game.CurrentTurn; // после хода уже сменился
+            if (Game.IsCheckmate(sideToMove))
+                _ = NotifyGameEnd.Handle("Checkmate!");
+            else if (Game.IsStalemate(sideToMove))
+                _ = NotifyGameEnd.Handle("Stalemate!");
         }
 
         private SquareViewModel SquareAt(Position pos) => Squares[pos.Y * 8 + pos.X];

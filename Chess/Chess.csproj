@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <PackageReference Include="ReactiveUI.WPF" Version="26.0.1" />
+    <PackageReference Include="System.Reactive" Version="7.0.0" />
   </ItemGroup>
 
   <ItemGroup>

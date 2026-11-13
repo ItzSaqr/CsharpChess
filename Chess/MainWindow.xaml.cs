@@ -14,7 +14,9 @@ namespace Chess
             InitializeComponent();
             //MessageBox.Show(ChessTests.RunAll());
 
-            DataContext = new BoardViewModel(new ChessGame());
+            var vm = new BoardViewModel(new ChessGame());
+            DataContext = vm;
+            vm.NotifyGameEnd.RegisterHandler(interaction => MessageBox.Show(interaction.Input));
         }
     }
 }

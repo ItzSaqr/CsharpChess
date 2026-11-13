@@ -8,6 +8,11 @@
         mc:Ignorable="d"
         Title="MainWindow" Height="1080" Width="1920">
     <Grid>
-        <views:BoardView/>
+        <Grid.RowDefinitions>
+            <RowDefinition Height = "Auto"/>
+            <RowDefinition Height = "*"/>
+        </Grid.RowDefinitions>
+        <TextBlock Grid.Row="0" Text="{Binding CurrentTurn, StringFormat='Current move: {0}'}" FontSize="24" HorizontalAlignment="Center"/>
+        <views:BoardView Grid.Row="1"/> 
     </Grid>
 </Window>
