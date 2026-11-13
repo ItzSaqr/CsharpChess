@@ -1,4 +1,4 @@
-﻿using ReactiveUI;
+using ReactiveUI;
 using System.Windows.Media;
 using Chess.Core;
 
@@ -16,6 +16,14 @@ namespace Chess.ViewModels
             get => _pieceImage;
             set => this.RaiseAndSetIfChanged(
                 ref _pieceImage, value);
+        }
+
+        private bool _isCaptureTarget;
+        public bool IsCaptureTarget
+        {
+            get => _isCaptureTarget;
+            set => this.RaiseAndSetIfChanged(
+                ref _isCaptureTarget, value);
         }
 
         private bool _isHighlighted;

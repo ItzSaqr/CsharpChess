@@ -1,4 +1,4 @@
-﻿using Chess.Core;
+using Chess.Core;
 using Chess.Game;
 using Chess.Pieces;
 using ReactiveUI;
@@ -101,14 +101,20 @@ namespace Chess.ViewModels
             var toHighlight = Game.GetLegalMoves(pos);
             foreach (var square in toHighlight)
             {
-                SquareAt(square).IsHighlighted = true;
+                var vm = SquareAt(square);
+                vm.IsHighlighted = true;
+                vm.IsCaptureTarget = Game.Board[square].Piece is not null;
             }
         }
 
         private SquareViewModel SquareAt(Position pos) => Squares[pos.Y * 8 + pos.X];
         private void ClearHighlights()
         {
-            foreach (var square in Squares) square.IsHighlighted = false;
+            foreach (var square in Squares)
+            {
+                square.IsHighlighted = false;
+                square.IsCaptureTarget = false;
+            }
         }
     }
 }

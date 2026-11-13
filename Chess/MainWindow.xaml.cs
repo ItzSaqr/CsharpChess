@@ -1,4 +1,4 @@
-﻿using Chess.Game;
+using Chess.Game;
 using Chess.Core;
 using Chess.Tests;
 using System.Windows;
@@ -14,6 +14,7 @@ namespace Chess
             InitializeComponent();
             //MessageBox.Show(ChessTests.RunAll());
 
+            DataContext = new BoardViewModel(new ChessGame());
         }
     }
 }

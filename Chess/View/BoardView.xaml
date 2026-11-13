@@ -30,6 +30,9 @@
                                 </Grid>
                             </Border>
                             <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsCaptureTarget}" Value="True">
+                                    <Setter TargetName="Cell" Property="Background" Value="#C8E02020"/>
+                                </DataTrigger>
                                 <Trigger Property="IsMouseOver" Value="True">
                                     <Setter TargetName="Cell" Property="Background" Value="LightBlue"/>
                                 </Trigger>
