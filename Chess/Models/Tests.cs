@@ -24,6 +24,14 @@ namespace Chess.Tests
             RunTest("Шах: ход, не снимающий шах, отклоняется", CheckMustBeResolved, results);
             RunTest("Ходы белых не зависят от шаха чёрного короля", OpponentCheckDoesNotBlockCurrentMoves, results);
             RunTest("Учёный мат: IsCheckmate определяет мат", ScholarsMateIsCheckmate, results);
+            RunTest("Рокировка: белые короткая O-O выполняется", WhiteKingsideCastlingWorks, results);
+            RunTest("Рокировка: белые длинная O-O-O выполняется", WhiteQueensideCastlingWorks, results);
+            RunTest("Рокировка: чёрные короткая выполняется", BlackKingsideCastlingWorks, results);
+            RunTest("Рокировка: невозможна при занятых полях", CastlingBlockedByPieces, results);
+            RunTest("Рокировка: невозможна после хода короля", CastlingForbiddenAfterKingMoved, results);
+            RunTest("Рокировка: запрещена через битое поле", CastlingThroughAttackedSquareForbidden, results);
+            RunTest("Рокировка: запрещена под шахом", CastlingWhileInCheckForbidden, results);
+            RunTest("Рокировка: невозможна после симуляции ходов", CastlingSurvivesLegalitySimulation, results);
 
             int passed = 0;
             foreach (string result in results)
@@ -305,6 +313,146 @@ namespace Chess.Tests
                 "Белые не могут быть объявлены матом в этой позиции.");
             Assert(!game.IsStalemate(PieceColor.Black),
                 "Позиция мата не должна определяться как пат.");
+        }
+
+        private static void WhiteKingsideCastlingWorks()
+        {
+            var game = new ChessGame();
+            ClearSquares(game, "f1", "g1");
+
+            var moves = game.GetLegalMoves(Position.Parse("e1"));
+            Assert(moves.Contains(Position.Parse("g1")),
+                "Короткая рокировка e1-g1 должна быть в списке ходов короля.");
+
+            Assert(game.TryMakeMove(Position.Parse("e1"), Position.Parse("g1")),
+                "TryMakeMove отклонил короткую рокировку.");
+
+            Assert(game.Board[Position.Parse("g1")].Piece is King { Color: PieceColor.White },
+                "Король должен оказаться на g1.");
+            Assert(game.Board[Position.Parse("f1")].Piece is Rook { Color: PieceColor.White },
+                "Ладья должна оказаться на f1.");
+            Assert(game.Board[Position.Parse("e1")].Piece is null &&
+                   game.Board[Position.Parse("h1")].Piece is null,
+                "Клетки e1 и h1 должны быть пустыми.");
+        }
+
+        private static void WhiteQueensideCastlingWorks()
+        {
+            var game = new ChessGame();
+            ClearSquares(game, "b1", "c1", "d1");
+
+            var moves = game.GetLegalMoves(Position.Parse("e1"));
+            Assert(moves.Contains(Position.Parse("c1")),
+                "Длинная рокировка e1-c1 должна быть в списке ходов короля.");
+
+            Assert(game.TryMakeMove(Position.Parse("e1"), Position.Parse("c1")),
+                "TryMakeMove отклонил длинную рокировку.");
+
+            Assert(game.Board[Position.Parse("c1")].Piece is King { Color: PieceColor.White },
+                "Король должен оказаться на c1.");
+            Assert(game.Board[Position.Parse("d1")].Piece is Rook { Color: PieceColor.White },
+                "Ладья должна оказаться на d1.");
+        }
+
+        private static void BlackKingsideCastlingWorks()
+        {
+            var game = new ChessGame();
+            ClearSquares(game, "f8", "g8");
+
+            Assert(game.TryMakeMove(Position.Parse("e2"), Position.Parse("e3")),
+                "Подготовительный ход e2-e3 не выполнился.");
+
+            var moves = game.GetLegalMoves(Position.Parse("e8"));
+            Assert(moves.Contains(Position.Parse("g8")),
+                "Короткая рокировка e8-g8 должна быть в списке ходов чёрного короля.");
+
+            Assert(game.TryMakeMove(Position.Parse("e8"), Position.Parse("g8")),
+                "TryMakeMove отклонил короткую рокировку чёрных.");
+
+            Assert(game.Board[Position.Parse("g8")].Piece is King { Color: PieceColor.Black },
+                "Чёрный король должен оказаться на g8.");
+            Assert(game.Board[Position.Parse("f8")].Piece is Rook { Color: PieceColor.Black },
+                "Чёрная ладья должна оказаться на f8.");
+        }
+
+        private static void CastlingBlockedByPieces()
+        {
+            var game = new ChessGame();
+
+            var moves = game.GetLegalMoves(Position.Parse("e1"));
+            Assert(!moves.Contains(Position.Parse("g1")),
+                "Короткая рокировка должна быть недоступна, пока f1 и g1 заняты.");
+            Assert(!moves.Contains(Position.Parse("c1")),
+                "Длинная рокировка должна быть недоступна, пока b1, c1, d1 заняты.");
+        }
+
+        private static void CastlingForbiddenAfterKingMoved()
+        {
+            var game = new ChessGame();
+            ClearSquares(game, "d1", "f1", "g1");
+
+            Assert(game.TryMakeMove(Position.Parse("e1"), Position.Parse("d1")),
+                "Ход короля e1-d1 не выполнился.");
+            Assert(game.TryMakeMove(Position.Parse("e7"), Position.Parse("e6")),
+                "Подготовительный ход e7-e6 не выполнился.");
+
+            var moves = game.GetLegalMoves(Position.Parse("d1"));
+            Assert(!moves.Contains(Position.Parse("f1")) &&
+                   !moves.Contains(Position.Parse("c1")),
+                "После хода короля рокировка должна быть невозможна.");
+        }
+
+        private static void CastlingThroughAttackedSquareForbidden()
+        {
+            var game = new ChessGame();
+            ClearSquares(game, "f1", "g1", "f2");
+
+            // Чёрная ладья на f7 бьёт f1 через пустую f-колонну
+            game.Board[Position.Parse("f7")].SetPiece(null);
+            game.Board.PlacePiece(new Rook(PieceColor.Black), Position.Parse("f7"));
+
+            Assert(game.Board.IsSquareAttacked(Position.Parse("f1"), PieceColor.Black),
+                "Поле f1 должно биться чёрной ладьёй.");
+
+            var moves = game.GetLegalMoves(Position.Parse("e1"));
+            Assert(!moves.Contains(Position.Parse("g1")),
+                "Короткая рокировка запрещена через битое поле f1.");
+        }
+
+        private static void CastlingWhileInCheckForbidden()
+        {
+            var game = new ChessGame();
+            ClearSquares(game, "d1", "f1", "g1", "e2");
+
+            // Чёрная ладья на e4 даёт шах по e-линии
+            game.Board.PlacePiece(new Rook(PieceColor.Black), Position.Parse("e4"));
+
+            Assert(game.Board.IsInCheck(PieceColor.White),
+                "Белый король должен быть под шахом.");
+
+            var moves = game.GetLegalMoves(Position.Parse("e1"));
+            Assert(!moves.Contains(Position.Parse("g1")),
+                "Рокировка запрещена, пока король под шахом.");
+        }
+
+        private static void CastlingSurvivesLegalitySimulation()
+        {
+            var game = new ChessGame();
+            ClearSquares(game, "f1", "g1");
+
+            // Прогоняем легальность любого другого хода: симуляция не должна
+            // испортить флаги короля/ладьи и "съесть" право на рокировку.
+            game.GetLegalMoves(Position.Parse("d2"));
+
+            var moves = game.GetLegalMoves(Position.Parse("e1"));
+            Assert(moves.Contains(Position.Parse("g1")),
+                "После симуляции проверки чужого хода рокировка должна остаться доступной.");
+        }
+
+        private static void ClearSquares(ChessGame game, params string[] squares)
+        {
+            foreach (var s in squares)
+                game.Board[Position.Parse(s)].SetPiece(null);
         }
 
         private static int CountPieces(ChessGame game, PieceColor? color = null)

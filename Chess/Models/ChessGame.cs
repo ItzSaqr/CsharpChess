@@ -82,6 +82,26 @@ namespace Chess.Game
                 ? PieceColor.Black
                 : PieceColor.White;
 
+            Board.LastMove = (from, to);
+
+            piece.HasMoved = true;
+
+            if (piece is King && Math.Abs(from.X - to.X) == 2)
+            {
+                int y = from.Y;
+                bool isKingside = to.X > from.X;
+
+                int rookFromX = isKingside ? 7 : 0;
+                int rookToX = isKingside ? to.X - 1 : to.X + 1;
+
+                var rookFrom = new Position(rookFromX, y);
+                var rookTo = new Position(rookToX, y);
+
+                var rook = Board[rookFrom].Piece;
+                Board.MovePiece(rookFrom, rookTo);
+                if (rook is not null) rook.HasMoved = true;
+            }
+
             return true;
         }
 

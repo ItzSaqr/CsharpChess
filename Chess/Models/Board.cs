@@ -21,8 +21,11 @@ namespace Chess.Chessboard
     {
         private readonly Square[,] squares = new Square[8, 8];
 
+        public (Position from, Position to)? LastMove { get; set; }
+
         public Board()
         {
+
             for (int x = 0; x < 8; x++)
             {
                 for (int y = 0; y < 8; y++)
@@ -155,6 +158,11 @@ namespace Chess.Chessboard
                 moves.Add(move);
             }
 
+            if (piece is King && !piece.HasMoved)
+            {
+                moves.AddRange(GetCastlingMoves(color));
+            }
+
             return moves;
         }
 
@@ -197,6 +205,47 @@ namespace Chess.Chessboard
                     return piece.Position;
             }
             throw new InvalidOperationException($"King of color {color} not found on the board.");
+        }
+
+        public List<Position> GetCastlingMoves(PieceColor color)
+        {
+            var enemy = color == PieceColor.White ? PieceColor.Black : PieceColor.White;
+            Position kingPos = FindKing(color);
+            int y = kingPos.Y;
+            var moves = new List<Position>();
+
+            // под шахом рокироваться нельзя (проходные клетки проверяются ниже,
+            // финальная — фильтром легальности в ChessGame)
+            if (IsSquareAttacked(kingPos, enemy))
+                return moves;
+
+            var rook = this[new Position(7, y)].Piece as Rook;
+
+            // короткая: ладья на h, поля f,g пусты, f не бьётся
+            if (rook is not null && !rook.HasMoved && rook.Color == color)
+            {
+                if (!this[new Position(5, y)].IsOccupied &&
+                    !this[new Position(6, y)].IsOccupied &&
+                    !IsSquareAttacked(new Position(5, y), enemy))
+                {
+                    moves.Add(new Position(6, y));
+                }
+            }
+
+            rook = this[new Position(0, y)].Piece as Rook;
+            // длинная: ладья на a, поля b,c,d пусты, d не бьётся
+            if (rook is not null && !rook.HasMoved && rook.Color == color)
+            {
+                if (!this[new Position(1, y)].IsOccupied &&
+                    !this[new Position(2, y)].IsOccupied &&
+                    !this[new Position(3, y)].IsOccupied &&
+                    !IsSquareAttacked(new Position(3, y), enemy))
+                {
+                    moves.Add(new Position(2, y));
+                }
+            }
+
+            return moves;
         }
 
         public bool IsInCheck(PieceColor color)

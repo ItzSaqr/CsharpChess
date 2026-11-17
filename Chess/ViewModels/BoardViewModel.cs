@@ -14,6 +14,7 @@ namespace Chess.ViewModels
 
         private SquareViewModel? Selected;
 
+
         public PieceColor CurrentTurn => Game.CurrentTurn;
         public Interaction<string, Unit> NotifyGameEnd { get; } = new();
 

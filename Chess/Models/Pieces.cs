@@ -13,6 +13,7 @@ namespace Chess.Pieces
         public PieceColor Color;
 
         public Position Position { get; internal set; }
+        public bool HasMoved { get; internal set; }
 
         protected Piece(PieceColor color)
         {
