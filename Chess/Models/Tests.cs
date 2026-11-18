@@ -32,6 +32,9 @@ namespace Chess.Tests
             RunTest("Рокировка: запрещена через битое поле", CastlingThroughAttackedSquareForbidden, results);
             RunTest("Рокировка: запрещена под шахом", CastlingWhileInCheckForbidden, results);
             RunTest("Рокировка: невозможна после симуляции ходов", CastlingSurvivesLegalitySimulation, results);
+            RunTest("En passant: взятие exd6 выполняется", EnPassantCaptureWorks, results);
+            RunTest("En passant: нельзя взять через ход после двойного", EnPassantExpiresAfterOneMove, results);
+            RunTest("En passant: запрещён при горизонтальной связке", EnPassantPinForbidden, results);
 
             int passed = 0;
             foreach (string result in results)
@@ -447,6 +450,82 @@ namespace Chess.Tests
             var moves = game.GetLegalMoves(Position.Parse("e1"));
             Assert(moves.Contains(Position.Parse("g1")),
                 "После симуляции проверки чужого хода рокировка должна остаться доступной.");
+        }
+
+        private static void EnPassantCaptureWorks()
+        {
+            var game = new ChessGame();
+
+            Assert(game.TryMakeMove(Position.Parse("e2"), Position.Parse("e4")),
+                "Подготовительный ход e2-e4 не выполнился.");
+            Assert(game.TryMakeMove(Position.Parse("a7"), Position.Parse("a6")),
+                "Подготовительный ход a7-a6 не выполнился.");
+            Assert(game.TryMakeMove(Position.Parse("e4"), Position.Parse("e5")),
+                "Подготовительный ход e4-e5 не выполнился.");
+            Assert(game.TryMakeMove(Position.Parse("d7"), Position.Parse("d5")),
+                "Двойной ход d7-d5 не выполнился.");
+
+            var moves = game.GetLegalMoves(Position.Parse("e5"));
+            Assert(moves.Contains(Position.Parse("d6")),
+                "Взятие на проходе e5xd6 должно быть доступно после d7-d5.");
+
+            Assert(game.TryMakeMove(Position.Parse("e5"), Position.Parse("d6")),
+                "TryMakeMove отклонил взятие на проходе.");
+
+            Assert(game.Board[Position.Parse("d6")].Piece is Pawn { Color: PieceColor.White },
+                "Белая пешка должна оказаться на d6.");
+            Assert(game.Board[Position.Parse("d5")].Piece is null,
+                "Чёрная пешка с d5 должна быть снята.");
+            Assert(game.Board[Position.Parse("e5")].Piece is null,
+                "Клетка e5 должна стать пустой.");
+            Assert(CountPieces(game, PieceColor.Black) == 15,
+                "После взятия на проходе у чёрных должно остаться 15 фигур.");
+        }
+
+        private static void EnPassantExpiresAfterOneMove()
+        {
+            var game = new ChessGame();
+
+            Assert(game.TryMakeMove(Position.Parse("e2"), Position.Parse("e4")),
+                "Подготовительный ход e2-e4 не выполнился.");
+            Assert(game.TryMakeMove(Position.Parse("a7"), Position.Parse("a6")),
+                "Подготовительный ход a7-a6 не выполнился.");
+            Assert(game.TryMakeMove(Position.Parse("e4"), Position.Parse("e5")),
+                "Подготовительный ход e4-e5 не выполнился.");
+            Assert(game.TryMakeMove(Position.Parse("d7"), Position.Parse("d5")),
+                "Двойной ход d7-d5 не выполнился.");
+
+            // белые ходят не взятием, чёрные отвечают — окно en passant закрывается
+            Assert(game.TryMakeMove(Position.Parse("a2"), Position.Parse("a3")),
+                "Промежуточный ход a2-a3 не выполнился.");
+            Assert(game.TryMakeMove(Position.Parse("a6"), Position.Parse("a5")),
+                "Промежуточный ход a6-a5 не выполнился.");
+
+            var moves = game.GetLegalMoves(Position.Parse("e5"));
+            Assert(!moves.Contains(Position.Parse("d6")),
+                "Взятие на проходе недоступно, если после двойного хода прошёл ход.");
+        }
+
+        private static void EnPassantPinForbidden()
+        {
+            var game = new ChessGame();
+
+            // Горизонтальная связка: чёрная ладья a5, белый король h5,
+            // белая пешка g5, чёрная пешка f5 только что прошла f7-f5.
+            ClearSquares(game, "a5", "g5", "h5", "f5", "f7", "e1");
+            game.Board.PlacePiece(new Rook(PieceColor.Black), Position.Parse("a5"));
+            game.Board.PlacePiece(new Pawn(PieceColor.White), Position.Parse("g5"));
+            game.Board.PlacePiece(new King(PieceColor.White), Position.Parse("h5"));
+            game.Board.PlacePiece(new Pawn(PieceColor.Black), Position.Parse("f5"));
+            game.Board.LastMove = (Position.Parse("f7"), Position.Parse("f5"));
+
+            var moves = game.GetLegalMoves(Position.Parse("g5"));
+            Assert(!moves.Contains(Position.Parse("f6")),
+                "Взятие на проходе запрещено, если снимает защиту короля от ладьи.");
+
+            // связанная пешка при этом обычные ходы делать может
+            Assert(moves.Contains(Position.Parse("g6")),
+                "Связанная пешка должна иметь обычный ход g5-g6.");
         }
 
         private static void ClearSquares(ChessGame game, params string[] squares)

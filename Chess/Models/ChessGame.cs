@@ -45,15 +45,29 @@ namespace Chess.Game
 
             foreach (var to in pseudoLegalMoves)
             {
-                var capturedPiece = Board[to].Piece;
+                // взятие на проходе: снимаемая пешка стоит не на целевой клетке
+                bool isEnPassant = piece is Pawn &&
+                                   from.X != to.X &&
+                                   !Board[to].IsOccupied;
+                var epCapturePos = new Position(to.X, from.Y);
+                var capturedPiece = isEnPassant
+                    ? Board[epCapturePos].Piece
+                    : Board[to].Piece;
 
                 Board.MovePiece(from, to);
+                if (isEnPassant)
+                    Board[epCapturePos].SetPiece(null);
 
                 bool leavesKingInCheck = Board.IsInCheck(piece.Color);
 
                 Board.MovePiece(to, from);
+                if (isEnPassant && capturedPiece is not null)
+                {
+                    capturedPiece.Position = epCapturePos;
+                    Board[epCapturePos].SetPiece(capturedPiece);
+                }
 
-                if (capturedPiece is not null)
+                if (capturedPiece is not null && !isEnPassant)
                 {
                     capturedPiece.Position = to;
                     Board[to].SetPiece(capturedPiece);
@@ -76,7 +90,15 @@ namespace Chess.Game
             if (!GetLegalMoves(from).Contains(to))
                 return false;
 
+            bool isEnPassant = piece is Pawn &&
+                               from.X != to.X &&
+                               !Board[to].IsOccupied;
+
             Board.MovePiece(from, to);
+
+            // взятие на проходе: убрать пешку, прошедшую мимо
+            if (isEnPassant)
+                Board[new Position(to.X, from.Y)].SetPiece(null);
 
             CurrentTurn = CurrentTurn == PieceColor.White
                 ? PieceColor.Black

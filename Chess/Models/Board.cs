@@ -21,7 +21,7 @@ namespace Chess.Chessboard
     {
         private readonly Square[,] squares = new Square[8, 8];
 
-        public (Position from, Position to)? LastMove { get; set; }
+        public (Position From, Position To)? LastMove { get; set; }
 
         public Board()
         {
@@ -138,6 +138,25 @@ namespace Chess.Chessboard
 
                     if (target is not null && target.Color != color)
                         moves.Add(attack);
+                }
+
+                // взятие на проходе
+                if (LastMove is { } last)
+                {
+                    var movedPawn = this[last.To].Piece;
+                    bool enemyDoublePush =
+                        movedPawn is Pawn &&
+                        movedPawn.Color != color &&
+                        Math.Abs(last.To.Y - last.From.Y) == 2;
+
+                    if (enemyDoublePush &&
+                        last.To.Y == from.Y &&
+                        Math.Abs(last.To.X - from.X) == 1)
+                    {
+                        var epTarget = new Position(last.To.X, from.Y + direction);
+                        if (!this[epTarget].IsOccupied)
+                            moves.Add(epTarget);
+                    }
                 }
 
                 return moves;
