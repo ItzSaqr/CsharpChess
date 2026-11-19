@@ -132,6 +132,8 @@ namespace Chess.ViewModels
                 _ = NotifyGameEnd.Handle("Checkmate!");
             else if (Game.IsStalemate(sideToMove))
                 _ = NotifyGameEnd.Handle("Stalemate!");
+            else if (Game.IsFiftyMoveDraw())
+                _ = NotifyGameEnd.Handle("50 move draw!");
         }
 
         private SquareViewModel SquareAt(Position pos) => Squares[pos.Y * 8 + pos.X];

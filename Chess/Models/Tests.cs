@@ -35,6 +35,8 @@ namespace Chess.Tests
             RunTest("En passant: взятие exd6 выполняется", EnPassantCaptureWorks, results);
             RunTest("En passant: нельзя взять через ход после двойного", EnPassantExpiresAfterOneMove, results);
             RunTest("En passant: запрещён при горизонтальной связке", EnPassantPinForbidden, results);
+            RunTest("FEN: начальная позиция сериализуется корректно", InitialPositionFenIsCorrect, results);
+            RunTest("FEN: поля обновляются после ходов", FenFieldsUpdateAfterMoves, results);
 
             int passed = 0;
             foreach (string result in results)
@@ -526,6 +528,34 @@ namespace Chess.Tests
             // связанная пешка при этом обычные ходы делать может
             Assert(moves.Contains(Position.Parse("g6")),
                 "Связанная пешка должна иметь обычный ход g5-g6.");
+        }
+
+        private static void InitialPositionFenIsCorrect()
+        {
+            var game = new ChessGame();
+
+            Assert(game.FENOutput() == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+                $"Начальный FEN некорректен: {game.FENOutput()}");
+        }
+
+        private static void FenFieldsUpdateAfterMoves()
+        {
+            var game = new ChessGame();
+
+            Assert(game.TryMakeMove(Position.Parse("e2"), Position.Parse("e4")),
+                "Подготовительный ход e2-e4 не выполнился.");
+            Assert(game.FENOutput().Contains(" b KQkq e3 0 1"),
+                "После 1.e4 FEN должен содержать 'b KQkq e3 0 1'.");
+
+            Assert(game.TryMakeMove(Position.Parse("g8"), Position.Parse("f6")),
+                "Подготовительный ход Ng8-f6 не выполнился.");
+            Assert(game.FENOutput().Contains(" w KQkq - 1 2"),
+                "После 1...Nf6 FEN должен содержать 'w KQkq - 1 2' (ответ чёрных завершил первый ход).");
+
+            Assert(game.TryMakeMove(Position.Parse("d2"), Position.Parse("d4")),
+                "Ход d2-d4 не выполнился.");
+            Assert(game.FENOutput().Contains(" b KQkq d3 0 2"),
+                "После 2.d4 FEN должен содержать 'b KQkq d3 0 2' (номер хода 2 после хода белых).");
         }
 
         private static void ClearSquares(ChessGame game, params string[] squares)

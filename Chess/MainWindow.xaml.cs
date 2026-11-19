@@ -13,6 +13,9 @@ namespace Chess
         {
             InitializeComponent();
             //MessageBox.Show(ChessTests.RunAll());
+            //ChessGame chess = new ChessGame();
+            //string fen = chess.FENOutput();
+            //System.Diagnostics.Debug.WriteLine($"FEN: {fen}");
 
             var vm = new BoardViewModel(new ChessGame());
             DataContext = vm;

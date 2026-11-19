@@ -1,6 +1,7 @@
-using Chess.Pieces;
 using Chess.Chessboard;
 using Chess.Core;
+using Chess.Pieces;
+using System.Text;
 
 namespace Chess.Game
 {
@@ -10,6 +11,9 @@ namespace Chess.Game
 
         public PieceColor CurrentTurn { get; private set; }
             = PieceColor.White;
+
+        public int HalfmoveClock { get; private set; }
+        public int FullmoveClock { get; private set; } = 1;
 
         public ChessGame()
         {
@@ -28,6 +32,11 @@ namespace Chess.Game
         {
             return !Board.IsInCheck(color) &&
                    !HasLegalMoves(color);
+        }
+
+        public bool IsFiftyMoveDraw()
+        {
+            return HalfmoveClock >= 100;
         }
 
         public List<Position> GetLegalMoves(Position from)
@@ -94,6 +103,9 @@ namespace Chess.Game
                                from.X != to.X &&
                                !Board[to].IsOccupied;
 
+            bool isPawnMove = piece is Pawn;
+            bool isCapture = Board[to].Piece is not null || isEnPassant;
+
             Board.MovePiece(from, to);
 
             // взятие на проходе: убрать пешку, прошедшую мимо
@@ -124,6 +136,10 @@ namespace Chess.Game
                 if (rook is not null) rook.HasMoved = true;
             }
 
+            // обновляем счетчики
+            HalfmoveClock = (isPawnMove || isCapture) ? 0 : HalfmoveClock + 1;
+            if (CurrentTurn == PieceColor.White) FullmoveClock ++;
+
             return true;
         }
 
@@ -138,6 +154,104 @@ namespace Chess.Game
             }
 
             return false;
+        }
+
+        public string FENOutput()
+        {
+            var output = new StringBuilder();
+
+            for (int j = 0; j < 8; j++)
+            {
+                int emptyCount = 0;
+
+                for (int i = 0; i < 8; i++)
+                {
+                    var piece = Board[new Position(i, j)].Piece;
+
+                    if (piece is null)
+                    {
+                        emptyCount++;
+                        continue;
+                    }
+
+                    if (emptyCount > 0)
+                    {
+                        output.Append(emptyCount);
+                        emptyCount = 0;
+                    }
+
+                    char letter = piece switch
+                    {
+                        Rook => 'r',
+                        Knight => 'n',
+                        Bishop => 'b',
+                        Queen => 'q',
+                        King => 'k',
+                        Pawn => 'p',
+                        _ => '?'
+                    };
+
+                    output.Append(piece.Color == PieceColor.White
+                        ? char.ToUpper(letter)
+                        : letter);
+                }
+
+                if (emptyCount > 0)
+                    output.Append(emptyCount);
+
+                if (j != 7)
+                    output.Append('/');
+            }
+
+            output.Append(' ');
+            output.Append(CurrentTurn == PieceColor.White ? 'w' : 'b');
+
+            // на e1 король, на h1 ладья, обе фигуры не ходили
+            var king = Board[Position.Parse("e1")].Piece;
+            var rook = Board[Position.Parse("h1")].Piece;
+            bool WhiteShortCastleAvailable = king is King && !king.HasMoved && rook is Rook && !rook.HasMoved;
+
+            // на e1 король, на a1 ладья, обе фигуры не ходили
+            rook = Board[Position.Parse("a1")].Piece;
+            bool WhiteLongCastleAvailable = king is King && !king.HasMoved && rook is Rook && !rook.HasMoved;
+
+            // на e8 король, на h8 ладья, обе фигуры не ходили
+            king = Board[Position.Parse("e8")].Piece;
+            rook = Board[Position.Parse("h8")].Piece;
+            bool BlackShortCastleAvailable = king is King && !king.HasMoved && rook is Rook && !rook.HasMoved;
+
+            // на e8 король, на a8 ладья, обе фигуры не ходили
+            rook = Board[Position.Parse("a8")].Piece;
+            bool BlackLongCastleAvailable = king is King && !king.HasMoved && rook is Rook && !rook.HasMoved;
+
+            output.Append(' ');
+            bool anyCastling = WhiteShortCastleAvailable || WhiteLongCastleAvailable ||
+                               BlackShortCastleAvailable || BlackLongCastleAvailable;
+            if (!anyCastling) output.Append('-');
+            if (WhiteShortCastleAvailable) output.Append('K');
+            if (WhiteLongCastleAvailable) output.Append('Q');
+            if (BlackShortCastleAvailable) output.Append('k');
+            if (BlackLongCastleAvailable) output.Append('q');
+
+
+            bool enPassant = false;
+            Piece? pawn = null;
+            if (Board.LastMove is { } last)
+            {
+                pawn = Board[last.To].Piece;
+                if (pawn is Pawn && Math.Abs(last.To.Y - last.From.Y) == 2) enPassant = true;
+            }
+            output.Append(' ');
+            if (enPassant && pawn is not null)
+            {
+                int behind = pawn.Color == PieceColor.Black ? -1 : 1; // пишется клетка позади пешки
+                output.Append(new Position(pawn.Position.X, pawn.Position.Y + behind));
+            }
+            else output.Append('-');
+
+            output.Append($" {HalfmoveClock} {FullmoveClock}");
+
+            return output.ToString();
         }
     }
 }
