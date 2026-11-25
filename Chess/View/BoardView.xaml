@@ -42,5 +42,18 @@
                 </ItemsControl>
             </Grid>
         </Viewbox>
+
+        <Popup x:Name="PromotionPopup"
+               Placement="Center"
+               StaysOpen="True">
+            <Border Background="White" BorderBrush="Black" BorderThickness="2" Padding="8">
+                <StackPanel Orientation="Horizontal">
+                    <Button Tag="q" Click="PromotionChoice_Click" FontSize="56" Padding="8,2">♛</Button>
+                    <Button Tag="r" Click="PromotionChoice_Click" FontSize="56" Padding="8,2">♜</Button>
+                    <Button Tag="b" Click="PromotionChoice_Click" FontSize="56" Padding="8,2">♝</Button>
+                    <Button Tag="n" Click="PromotionChoice_Click" FontSize="56" Padding="8,2">♞</Button>
+                </StackPanel>
+            </Border>
+        </Popup>
     </Grid>
 </UserControl>

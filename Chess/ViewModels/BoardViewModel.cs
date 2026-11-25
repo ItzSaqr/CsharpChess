@@ -18,6 +18,10 @@ namespace Chess.ViewModels
         public PieceColor CurrentTurn => Game.CurrentTurn;
         public Interaction<string, Unit> NotifyGameEnd { get; } = new();
 
+        public Interaction<Position, PieceType?> RequestPromotion { get; } = new();
+
+        public bool _promotionPending;
+
         private string? _statusMessage;
 
         public string? StatusMessage
@@ -79,9 +83,22 @@ namespace Chess.ViewModels
 
         public void OnSquareClick(Position pos)
         {
+            // пока ожидаем превращение - игнорим
+            if (_promotionPending) return;
+
             // если кликнули на подсвеченный - сделать ход
             if (Selected is not null && SquareAt(pos).IsHighlighted)
             {
+                var from = Selected.Position;
+                var piece = Game.Board[from].Piece;
+
+                if (piece is Pawn && (pos.Y == 0 || pos.Y == 7))
+                {
+                    _promotionPending = true;
+                    _ = CompletePromotionAsync(from, pos);
+                    return;
+                }
+
                 if (Game.TryMakeMove(Selected.Position, pos))
                 {
                     Selected = null;
@@ -122,6 +139,27 @@ namespace Chess.ViewModels
                 var vm = SquareAt(square);
                 vm.IsHighlighted = true;
                 vm.IsCaptureTarget = Game.Board[square].Piece is not null;
+            }
+        }
+
+        public async Task CompletePromotionAsync(Position from, Position to)
+        {
+            try
+            {
+                var choice = await RequestPromotion.Handle(to);
+                if (choice is null) return; // отмена — Selected и подсветка остаются, можно кликнуть снова
+
+                if (Game.TryMakeMove(from, to, choice.Value))
+                {
+                    Selected = null;
+                    ClearHighlights();
+                    RefreshBoard();
+                    UpdateGameStatus();
+                }
+            }
+            finally
+            {
+                _promotionPending = false;
             }
         }
 

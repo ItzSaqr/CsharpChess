@@ -29,6 +29,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="Assets\engine\stockfish.exe">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
     <Resource Include="Assets\images\black_bishop.png" />
     <Resource Include="Assets\images\black_king.png" />
     <Resource Include="Assets\images\black_knight.png" />

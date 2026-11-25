@@ -8,6 +8,14 @@ namespace Chess.Pieces
         White
     }
 
+    public enum PieceType // нужен для превращений
+    {
+        Queen,
+        Rook,
+        Bishop,
+        Knight
+    }
+
     public abstract class Piece
     {
         public PieceColor Color;
@@ -23,6 +31,15 @@ namespace Chess.Pieces
         public abstract List<Position> GetMoveTargets();
 
         public virtual List<Position> GetAttackTargets() => GetMoveTargets();
+
+        public static Piece CreatePiece(PieceType type, PieceColor color) => type switch
+        {
+            PieceType.Queen => new Queen(color),
+            PieceType.Rook => new Rook(color),
+            PieceType.Bishop => new Bishop(color),
+            PieceType.Knight => new Knight(color),
+            _ => throw new ArgumentOutOfRangeException(nameof(type))
+        };
     }
 
     public class Pawn : Piece

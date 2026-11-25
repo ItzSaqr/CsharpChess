@@ -89,11 +89,15 @@ namespace Chess.Game
             return legalMoves;
         }
 
-        public bool TryMakeMove(Position from, Position to)
+        public bool TryMakeMove(Position from, Position to, PieceType? promotion = null)
         {
             var piece = Board[from].Piece;
 
             if (piece is null || piece.Color != CurrentTurn)
+                return false;
+
+            if (promotion is not null &&
+                (piece is not Pawn || (to.Y != 0 && to.Y != 7)))
                 return false;
 
             if (!GetLegalMoves(from).Contains(to))
@@ -111,6 +115,16 @@ namespace Chess.Game
             // взятие на проходе: убрать пешку, прошедшую мимо
             if (isEnPassant)
                 Board[new Position(to.X, from.Y)].SetPiece(null);
+
+            // превращение: заменить пешку на выбранную фигуру
+            if (promotion is not null)
+            {
+                var color = piece.Color;
+                Board[to].SetPiece(null);
+                var promoted = Piece.CreatePiece(promotion.Value, color);
+                promoted.HasMoved = true;
+                Board.PlacePiece(promoted, to);
+            }
 
             CurrentTurn = CurrentTurn == PieceColor.White
                 ? PieceColor.Black
@@ -155,6 +169,7 @@ namespace Chess.Game
 
             return false;
         }
+
 
         public string FENOutput()
         {
