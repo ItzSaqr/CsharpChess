@@ -15,6 +15,10 @@ namespace Chess.Game
         public int HalfmoveClock { get; private set; }
         public int FullmoveClock { get; private set; } = 1;
 
+        // история ходов в UCI-формате ("e2e4", "e7e8q") для передачи движку
+        public IReadOnlyList<string> MoveHistory => _moveHistory;
+        private readonly List<string> _moveHistory = new();
+
         public ChessGame()
         {
             Board = new Board();
@@ -154,8 +158,42 @@ namespace Chess.Game
             HalfmoveClock = (isPawnMove || isCapture) ? 0 : HalfmoveClock + 1;
             if (CurrentTurn == PieceColor.White) FullmoveClock ++;
 
+            // фиксируем ход в истории 
+            // букву превращения берём из параметра
+            _moveHistory.Add(from.ToString() + to.ToString() +
+                (promotion is null ? "" : PromotionToUci(promotion.Value)));
+
             return true;
         }
+
+        // применить ход из UCI-строки ("e2e4" или "e7e8q") для ходов движка
+        public bool TryMakeMove(string uciMove)
+        {
+            if (uciMove.Length is not (4 or 5))
+                throw new ArgumentException($"Некорректный UCI-ход: '{uciMove}'", nameof(uciMove));
+
+            var from = Position.Parse(uciMove[..2]);
+            var to = Position.Parse(uciMove[2..4]);
+            PieceType? promotion = uciMove.Length == 5
+                ? Piece.PromotionFromUci(uciMove[4])
+                : null;
+
+            return TryMakeMove(from, to, promotion);
+        }
+
+
+        public string PositionCommand() => _moveHistory.Count == 0
+            ? "position startpos"
+            : $"position startpos moves {string.Join(' ', _moveHistory)}";
+
+        private static char PromotionToUci(PieceType type) => type switch
+        {
+            PieceType.Queen => 'q',
+            PieceType.Rook => 'r',
+            PieceType.Bishop => 'b',
+            PieceType.Knight => 'n',
+            _ => throw new ArgumentOutOfRangeException(nameof(type))
+        };
 
         private bool HasLegalMoves(PieceColor color)
         {
@@ -169,7 +207,6 @@ namespace Chess.Game
 
             return false;
         }
-
 
         public string FENOutput()
         {

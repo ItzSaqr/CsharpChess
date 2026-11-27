@@ -1,15 +1,35 @@
 using Chess.Core;
 using Chess.Game;
+using Chess.Models;
 using Chess.Pieces;
 using ReactiveUI;
 using System.Reactive;
+using System.Reactive.Subjects;
 using System.Collections.ObjectModel;
 
 namespace Chess.ViewModels
 {
-    public class BoardViewModel : ReactiveObject
+    public enum GameSound
+    {
+        Select,       // выбрали фигуру
+        Move,         // обычный ход
+        Capture,      // взятие
+        Promotion,    // превращение
+        Check,        // шах
+        Invalid,      // недопустимое действие
+        GameEnd       // мат/пат/ничья
+    }
+
+    public enum GameMode
+    {
+        HumanVsHuman,
+        HumanVsEngine   // движок играет за чёрных, человек — за белых
+    }
+
+    public class BoardViewModel : ReactiveObject, IDisposable
     {
         private readonly ChessGame Game;
+        private readonly StockfishEngine? _engine;
         public ObservableCollection<SquareViewModel> Squares { get; }
 
         private SquareViewModel? Selected;
@@ -22,6 +42,15 @@ namespace Chess.ViewModels
 
         public bool _promotionPending;
 
+        private bool _engineThinking;
+
+        // индикатор "движок думает…"
+        public bool IsEngineThinking
+        {
+            get => _engineThinking;
+            private set => this.RaiseAndSetIfChanged(ref _engineThinking, value);
+        }
+
         private string? _statusMessage;
 
         public string? StatusMessage
@@ -29,6 +58,9 @@ namespace Chess.ViewModels
             get => _statusMessage;
             set => this.RaiseAndSetIfChanged(ref _statusMessage, value);
         }
+
+        private readonly Subject<GameSound> _sounds = new();
+        public IObservable<GameSound> Sounds => _sounds;
 
         public BoardViewModel(ChessGame game)
         {
@@ -46,6 +78,13 @@ namespace Chess.ViewModels
             }
 
             RefreshBoard();
+        }
+
+        // игра против движка. движок играет за чёрных
+        public BoardViewModel(ChessGame game, StockfishEngine engine) : this(game)
+        {
+            _engine = engine;
+            _engine.NewGame();
         }
 
         public void RefreshBoard()
@@ -83,8 +122,8 @@ namespace Chess.ViewModels
 
         public void OnSquareClick(Position pos)
         {
-            // пока ожидаем превращение - игнорим
-            if (_promotionPending) return;
+            // пока ожидаем превращение или ход движка - игнорируем
+            if (_promotionPending || _engineThinking) return;
 
             // если кликнули на подсвеченный - сделать ход
             if (Selected is not null && SquareAt(pos).IsHighlighted)
@@ -99,12 +138,25 @@ namespace Chess.ViewModels
                     return;
                 }
 
+                // тип хода определяем до TryMakeMove, пока доска не изменилась
+                bool isCapture = Game.Board[pos].Piece is not null ||
+                                 (piece is Pawn && from.X != pos.X); // en passant
+
                 if (Game.TryMakeMove(Selected.Position, pos))
                 {
                     Selected = null;
                     ClearHighlights();
                     RefreshBoard();
+
+                    if (Game.Board.IsInCheck(Game.CurrentTurn))
+                        _sounds.OnNext(GameSound.Check);
+                    else if (isCapture)
+                        _sounds.OnNext(GameSound.Capture);
+                    else
+                        _sounds.OnNext(GameSound.Move);
+
                     UpdateGameStatus();
+                    MaybeStartEngineMove();
                 }
                 return;
             }
@@ -120,6 +172,7 @@ namespace Chess.ViewModels
             if (Game.Board[pos].Piece?.Color != Game.CurrentTurn)
             {
                 Selected = null;
+                _sounds.OnNext(GameSound.Invalid); // чужая фигура
                 return;
             }
 
@@ -132,6 +185,7 @@ namespace Chess.ViewModels
             }
 
             // если выбрали свою фигуру - подсветить возможные ходы
+            _sounds.OnNext(GameSound.Select);
             Selected = toSelect;
             var toHighlight = Game.GetLegalMoves(pos);
             foreach (var square in toHighlight)
@@ -154,7 +208,14 @@ namespace Chess.ViewModels
                     Selected = null;
                     ClearHighlights();
                     RefreshBoard();
+
+                    if (Game.Board.IsInCheck(Game.CurrentTurn))
+                        _sounds.OnNext(GameSound.Check);
+                    else
+                        _sounds.OnNext(GameSound.Promotion);
+
                     UpdateGameStatus();
+                    MaybeStartEngineMove();
                 }
             }
             finally
@@ -163,15 +224,80 @@ namespace Chess.ViewModels
             }
         }
 
+        // если включена игра против движка и ход за ним — запускаем его ход
+        private void MaybeStartEngineMove()
+        {
+            if (_engine is not null && Game.CurrentTurn == PieceColor.Black)
+            {
+                IsEngineThinking = true;
+                _ = MakeEngineMoveAsync();
+            }
+        }
+
+        private async Task MakeEngineMoveAsync()
+        {
+            try
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(400)); // задержка - "движок думает"
+                var result = await _engine!.GetMoveWithScoreAsync(
+                    Game.PositionCommand(),
+                    Game.CurrentTurn == PieceColor.White);
+
+                if (result.NoMoves)
+                {
+                    UpdateGameStatus(); // мат или пат — определится по текущей стороне
+                    return;
+                }
+
+                // тип хода определяем до применения, пока доска не изменилась
+                var to = Position.Parse(result.Uci[2..4]);
+                bool isCapture = Game.Board[to].Piece is not null ||
+                                 result.Uci[0] != result.Uci[2]; // en passant
+
+                if (Game.TryMakeMove(result.Uci))
+                {
+                    RefreshBoard();
+
+                    if (Game.Board.IsInCheck(Game.CurrentTurn))
+                        _sounds.OnNext(GameSound.Check);
+                    else if (result.Uci.Length == 5)
+                        _sounds.OnNext(GameSound.Promotion);
+                    else if (isCapture)
+                        _sounds.OnNext(GameSound.Capture);
+                    else
+                        _sounds.OnNext(GameSound.Move);
+
+                    UpdateGameStatus();
+                }
+            }
+            catch (Exception ex)
+            {
+                StatusMessage = $"Ошибка движка: {ex.Message}";
+            }
+            finally
+            {
+                IsEngineThinking = false;
+            }
+        }
+
         private void UpdateGameStatus()
         {
             var sideToMove = Game.CurrentTurn; // после хода уже сменился
             if (Game.IsCheckmate(sideToMove))
+            {
+                _sounds.OnNext(GameSound.GameEnd);
                 _ = NotifyGameEnd.Handle("Checkmate!");
+            }
             else if (Game.IsStalemate(sideToMove))
+            {
+                _sounds.OnNext(GameSound.GameEnd);
                 _ = NotifyGameEnd.Handle("Stalemate!");
+            }
             else if (Game.IsFiftyMoveDraw())
+            {
+                _sounds.OnNext(GameSound.GameEnd);
                 _ = NotifyGameEnd.Handle("50 move draw!");
+            }
         }
 
         private SquareViewModel SquareAt(Position pos) => Squares[pos.Y * 8 + pos.X];
@@ -182,6 +308,12 @@ namespace Chess.ViewModels
                 square.IsHighlighted = false;
                 square.IsCaptureTarget = false;
             }
+        }
+
+        public void Dispose()
+        {
+            _sounds.OnCompleted();
+            _engine?.Dispose();
         }
     }
 }

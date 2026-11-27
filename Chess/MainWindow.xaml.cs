@@ -1,5 +1,6 @@
 using Chess.Game;
 using Chess.Core;
+using Chess.Models;
 using Chess.Tests;
 using System.Windows;
 using Chess.View;
@@ -17,9 +18,11 @@ namespace Chess
             //string fen = chess.FENOutput();
             //System.Diagnostics.Debug.WriteLine($"FEN: {fen}");
 
-            var vm = new BoardViewModel(new ChessGame());
+            var vm = new BoardViewModel(new ChessGame(), new StockfishEngine());
             DataContext = vm;
             vm.NotifyGameEnd.RegisterHandler(interaction => MessageBox.Show(interaction.Input));
+
+            Closed += (_, _) => vm.Dispose();
         }
     }
 }

@@ -40,6 +40,16 @@ namespace Chess.Pieces
             PieceType.Knight => new Knight(color),
             _ => throw new ArgumentOutOfRangeException(nameof(type))
         };
+
+        /// буква превращения из UCI ('q','r','b','n') в тип фигуры
+        public static PieceType PromotionFromUci(char c) => c switch
+        {
+            'q' => PieceType.Queen,
+            'r' => PieceType.Rook,
+            'b' => PieceType.Bishop,
+            'n' => PieceType.Knight,
+            _ => throw new ArgumentException($"Неизвестная буква превращения: '{c}'", nameof(c))
+        };
     }
 
     public class Pawn : Piece
