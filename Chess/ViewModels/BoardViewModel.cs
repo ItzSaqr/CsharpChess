@@ -6,6 +6,7 @@ using ReactiveUI;
 using System.Reactive;
 using System.Reactive.Subjects;
 using System.Collections.ObjectModel;
+using System.IO;
 
 namespace Chess.ViewModels
 {
@@ -38,6 +39,7 @@ namespace Chess.ViewModels
 
         public PieceColor CurrentTurn => Game.CurrentTurn;
         public Interaction<string, Unit> NotifyGameEnd { get; } = new();
+        public Interaction<string, Unit> NotifyInfo { get; } = new();
 
         public Interaction<Position, PieceType?> RequestPromotion { get; } = new();
 
@@ -305,6 +307,69 @@ namespace Chess.ViewModels
         }
 
         private SquareViewModel SquareAt(Position pos) => Squares[pos.Y * 8 + pos.X];
+
+        // сохранение партии: первая строка — режим игры, вторая — список UCI-ходов
+        public void SaveGame(string path)
+        {
+            var mode = _engine is null ? "hvh" : "hve";
+            File.WriteAllText(path, $"mode {mode}\n{Game.ExportMoves()}");
+        }
+
+        // загрузка партии из файла; false — если файл не читается или содержит некорректные ходы
+        // если режим из файла не совпадает с текущим — предупреждаем, но загружаем
+        public bool LoadGame(string path)
+        {
+            string text;
+            try
+            {
+                text = File.ReadAllText(path);
+            }
+            catch (IOException)
+            {
+                StatusMessage = "Не удалось прочитать файл";
+                return false;
+            }
+
+            var lines = text.Split('\n', 2);
+            var moves = text;
+            GameMode? savedMode = null;
+
+            // первая строка "mode hvh"/"mode hve" — необязательная (старые файлы — только ходы)
+            if (lines.Length == 2 && lines[0].TrimStart().StartsWith("mode "))
+            {
+                savedMode = lines[0].Contains("hve") ? GameMode.HumanVsEngine : GameMode.HumanVsHuman;
+                moves = lines[1];
+            }
+
+            if (!Game.ImportMoves(moves))
+            {
+                StatusMessage = "Файл содержит некорректную партию";
+                return false;
+            }
+
+            var currentMode = _engine is null ? GameMode.HumanVsHuman : GameMode.HumanVsEngine;
+            if (savedMode is not null && savedMode != currentMode)
+            {
+                _ = NotifyInfo.Handle(
+                    $"Партия была сохранена в режиме \"{ModeName(savedMode.Value)}\", " +
+                    $"текущий режим — \"{ModeName(currentMode)}\". Позиция загружена, продолжайте в текущем режиме.");
+            }
+
+            Selected = null;
+            ClearHighlights();
+
+            MoveHistory.Clear();
+            foreach (var m in Game.MoveHistory) MoveHistory.Add(m);
+
+            RefreshBoard();
+            UpdateGameStatus();
+            MaybeStartEngineMove(); // если ход чёрных в режиме против движка
+            return true;
+        }
+
+        private static string ModeName(GameMode mode) =>
+            mode == GameMode.HumanVsEngine ? "игрок против компьютера" : "игрок против игрока";
+
         private void ClearHighlights()
         {
             foreach (var square in Squares)

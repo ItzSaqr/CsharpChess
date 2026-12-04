@@ -11,7 +11,7 @@
         <Grid x:Name="ModeSelectOverlay" Background="#F0FFFFFF">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                 <TextBlock Text="Выберите режим игры" FontSize="32" Margin="0,0,0,24" HorizontalAlignment="Center"/>
-                <Button x:Name="HumanVsHumanButton" Content="Человек против человека" FontSize="20" Padding="16,8" Margin="0,8" Click="ModeButton_Click"/>
+                <Button x:Name="HumanVsHumanButton" Content="Человек против человека" FontSize="20" Padding="16,8" Margin="0,8"  Click="ModeButton_Click"/>
                 <Button x:Name="HumanVsEngineButton" Content="Человек против компьютера (белые)" FontSize="20" Padding="16,8" Margin="0,8" Click="ModeButton_Click"/>
             </StackPanel>
         </Grid>
@@ -23,10 +23,16 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height = "Auto"/>
                 <RowDefinition Height = "*"/>
+                <RowDefinition Height = "Auto"/>
             </Grid.RowDefinitions>
             <TextBlock Grid.Row="0" Text="{Binding CurrentTurn, StringFormat='Current move: {0}'}" FontSize="24" HorizontalAlignment="Center"/>
-            <ListBox Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" MinWidth="120" ItemsSource="{Binding MoveHistory}"/>
+            <ListBox Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" MinWidth="120" ItemsSource="{Binding MoveHistory}" FontSize="32"/>
             <views:BoardView Grid.Row="1"/>
+            <StackPanel x:Name="GameButtonsPanel" Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal"
+                        HorizontalAlignment="Center" Visibility="Collapsed">
+                <Button x:Name="SaveGameButton" Content="Сохранить игру" FontSize="20" Padding="16,8" Margin="8" Click="SaveGame_Click"/>
+                <Button x:Name="LoadGameButton" Content="Загрузить игру" FontSize="20" Padding="16,8" Margin="8" Click="LoadGame_Click"/>
+            </StackPanel>
         </Grid>
     </Grid>
 </Window>

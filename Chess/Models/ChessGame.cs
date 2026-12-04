@@ -1,13 +1,16 @@
 using Chess.Chessboard;
 using Chess.Core;
+using Chess.Models;
 using Chess.Pieces;
+using ReactiveUI.Primitives.Advanced;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace Chess.Game
 {
     public class ChessGame
     {
-        public Board Board { get; }
+        public Board Board { get; private set; }
 
         public PieceColor CurrentTurn { get; private set; }
             = PieceColor.White;
@@ -307,6 +310,47 @@ namespace Chess.Game
             output.Append($" {HalfmoveClock} {FullmoveClock}");
 
             return output.ToString();
+        }
+
+        public string ExportMoves() => string.Join(' ', _moveHistory);
+
+        // загрузка партии из строки UCI-ходов ("e2e4 e7e5 ...")
+        // false — если строка содержит некорректный или недопустимый ход
+        public bool ImportMoves(string moves)
+        {
+            Reset();
+
+            foreach (var uci in moves.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                bool ok;
+                try
+                {
+                    ok = TryMakeMove(uci);
+                }
+                catch (ArgumentException)
+                {
+                    ok = false;
+                }
+
+                if (!ok)
+                {
+                    Reset();
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // сброс к начальной позиции
+        private void Reset()
+        {
+            Board = new Board();
+            Board.SetupInitialState();
+            CurrentTurn = PieceColor.White;
+            HalfmoveClock = 0;
+            FullmoveClock = 1;
+            _moveHistory.Clear();
         }
     }
 }
