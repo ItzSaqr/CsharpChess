@@ -32,8 +32,9 @@ namespace Chess.ViewModels
         private readonly StockfishEngine? _engine;
         public ObservableCollection<SquareViewModel> Squares { get; }
 
-        private SquareViewModel? Selected;
+        public ObservableCollection<string> MoveHistory { get; } = new();
 
+        private SquareViewModel? Selected;
 
         public PieceColor CurrentTurn => Game.CurrentTurn;
         public Interaction<string, Unit> NotifyGameEnd { get; } = new();
@@ -155,6 +156,7 @@ namespace Chess.ViewModels
                     else
                         _sounds.OnNext(GameSound.Move);
 
+                    MoveHistory.Add(ChessGame.ToUci(from, pos));
                     UpdateGameStatus();
                     MaybeStartEngineMove();
                 }
@@ -214,6 +216,7 @@ namespace Chess.ViewModels
                     else
                         _sounds.OnNext(GameSound.Promotion);
 
+                    MoveHistory.Add(ChessGame.ToUci(from, to, choice.Value));
                     UpdateGameStatus();
                     MaybeStartEngineMove();
                 }
@@ -267,6 +270,7 @@ namespace Chess.ViewModels
                     else
                         _sounds.OnNext(GameSound.Move);
 
+                    MoveHistory.Add(result.Uci);
                     UpdateGameStatus();
                 }
             }

@@ -195,6 +195,9 @@ namespace Chess.Game
             _ => throw new ArgumentOutOfRangeException(nameof(type))
         };
 
+        public static string ToUci(Position from, Position to, PieceType? promotion = null) =>
+            from.ToString() + to.ToString() + (promotion is null ? "" : PromotionToUci(promotion.Value));
+
         private bool HasLegalMoves(PieceColor color)
         {
             var pieces = Board.GetPieces(color);
