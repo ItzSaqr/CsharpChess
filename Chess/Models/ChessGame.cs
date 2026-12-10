@@ -1,19 +1,26 @@
 using Chess.Chessboard;
 using Chess.Core;
+using Chess.Models;
 using Chess.Pieces;
+using ReactiveUI.Primitives.Advanced;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace Chess.Game
 {
     public class ChessGame
     {
-        public Board Board { get; }
+        public Board Board { get; private set; }
 
         public PieceColor CurrentTurn { get; private set; }
             = PieceColor.White;
 
         public int HalfmoveClock { get; private set; }
         public int FullmoveClock { get; private set; } = 1;
+
+        // история ходов в UCI-формате ("e2e4", "e7e8q") для передачи движку
+        public IReadOnlyList<string> MoveHistory => _moveHistory;
+        private readonly List<string> _moveHistory = new();
 
         public ChessGame()
         {
@@ -154,8 +161,45 @@ namespace Chess.Game
             HalfmoveClock = (isPawnMove || isCapture) ? 0 : HalfmoveClock + 1;
             if (CurrentTurn == PieceColor.White) FullmoveClock ++;
 
+            // фиксируем ход в истории 
+            // букву превращения берём из параметра
+            _moveHistory.Add(from.ToString() + to.ToString() +
+                (promotion is null ? "" : PromotionToUci(promotion.Value)));
+
             return true;
         }
+
+        // применить ход из UCI-строки ("e2e4" или "e7e8q") для ходов движка
+        public bool TryMakeMove(string uciMove)
+        {
+            if (uciMove.Length is not (4 or 5))
+                throw new ArgumentException($"Некорректный UCI-ход: '{uciMove}'", nameof(uciMove));
+
+            var from = Position.Parse(uciMove[..2]);
+            var to = Position.Parse(uciMove[2..4]);
+            PieceType? promotion = uciMove.Length == 5
+                ? Piece.PromotionFromUci(uciMove[4])
+                : null;
+
+            return TryMakeMove(from, to, promotion);
+        }
+
+
+        public string PositionCommand() => _moveHistory.Count == 0
+            ? "position startpos"
+            : $"position startpos moves {string.Join(' ', _moveHistory)}";
+
+        private static char PromotionToUci(PieceType type) => type switch
+        {
+            PieceType.Queen => 'q',
+            PieceType.Rook => 'r',
+            PieceType.Bishop => 'b',
+            PieceType.Knight => 'n',
+            _ => throw new ArgumentOutOfRangeException(nameof(type))
+        };
+
+        public static string ToUci(Position from, Position to, PieceType? promotion = null) =>
+            from.ToString() + to.ToString() + (promotion is null ? "" : PromotionToUci(promotion.Value));
 
         private bool HasLegalMoves(PieceColor color)
         {
@@ -169,7 +213,6 @@ namespace Chess.Game
 
             return false;
         }
-
 
         public string FENOutput()
         {
@@ -267,6 +310,47 @@ namespace Chess.Game
             output.Append($" {HalfmoveClock} {FullmoveClock}");
 
             return output.ToString();
+        }
+
+        public string ExportMoves() => string.Join(' ', _moveHistory);
+
+        // загрузка партии из строки UCI-ходов ("e2e4 e7e5 ...")
+        // false — если строка содержит некорректный или недопустимый ход
+        public bool ImportMoves(string moves)
+        {
+            Reset();
+
+            foreach (var uci in moves.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                bool ok;
+                try
+                {
+                    ok = TryMakeMove(uci);
+                }
+                catch (ArgumentException)
+                {
+                    ok = false;
+                }
+
+                if (!ok)
+                {
+                    Reset();
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // сброс к начальной позиции
+        private void Reset()
+        {
+            Board = new Board();
+            Board.SetupInitialState();
+            CurrentTurn = PieceColor.White;
+            HalfmoveClock = 0;
+            FullmoveClock = 1;
+            _moveHistory.Clear();
         }
     }
 }
