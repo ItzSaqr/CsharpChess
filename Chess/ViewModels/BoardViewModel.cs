@@ -35,6 +35,10 @@ namespace Chess.ViewModels
 
         public ObservableCollection<string> MoveHistory { get; } = new();
 
+        // подписи координат вокруг доски
+        public IReadOnlyList<int> Ranks { get; } = Enumerable.Range(1, 8).Reverse().ToList();
+        public IReadOnlyList<char> Files { get; } = "abcdefgh".ToList();
+
         private SquareViewModel? Selected;
 
         public PieceColor CurrentTurn => Game.CurrentTurn;
